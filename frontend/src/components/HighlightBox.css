@@ -1,0 +1,110 @@
+/* HighlightBox.css - Horizontal Carousel */
+.highlight-box {
+  width: 100%;
+  background: linear-gradient(135deg, rgba(0, 255, 135, 0.1), rgba(255, 107, 53, 0.1));
+  border: 1px solid rgba(0, 255, 135, 0.2);
+  border-radius: 8px;
+  margin: 10px 0;
+  flex-shrink: 0;
+  position: relative;
+  overflow: hidden;
+}
+
+.highlight-scroll-container {
+  width: 100%;
+  overflow-x: hidden; /* Hide scrollbar */
+  scroll-behavior: smooth;
+}
+
+.highlight-track {
+  display: flex;
+  width: 100%;
+}
+
+.highlight-item {
+  flex: 0 0 100%;
+  padding: 15px 20px;
+  text-align: center;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  min-width: 0;
+}
+
+.highlight-badge {
+  background: rgba(0, 255, 135, 0.2);
+  color: #00ff87;
+  padding: 4px 12px;
+  border-radius: 12px;
+  font-size: 0.8rem;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.5px;
+  align-self: center;
+}
+
+.highlight-item h3 {
+  color: #ffffff;
+  font-size: 1.1rem;
+  margin: 0;
+  font-weight: 600;
+}
+
+.highlight-item p {
+  color: #b8b8b8;
+  font-size: 0.9rem;
+  margin: 0;
+}
+
+/* Arrow Buttons */
+.highlight-arrow {
+  position: absolute;
+  top: 50%;
+  transform: translateY(-50%);
+  background: rgba(0, 0, 0, 0.6);
+  border: 1px solid rgba(0, 255, 135, 0.4);
+  color: #00ff87;
+  width: 32px;
+  height: 32px;
+  border-radius: 50%;
+  font-size: 1.2rem;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  z-index: 10;
+  transition: all 0.3s ease;
+}
+
+.highlight-arrow:hover {
+  background: rgba(0, 255, 135, 0.2);
+  transform: translateY(-50%) scale(1.1);
+}
+
+.highlight-arrow-left {
+  left: 8px;
+}
+
+.highlight-arrow-right {
+  right: 8px;
+}
+
+/* Mobile specific styles */
+.highlight-box.mobile .highlight-item {
+  padding: 12px 15px;
+  gap: 6px;
+}
+
+.highlight-box.mobile .highlight-item h3 {
+  font-size: 1rem;
+}
+
+.highlight-box.mobile .highlight-item p {
+  font-size: 0.85rem;
+}
+
+.highlight-box.mobile .highlight-arrow {
+  width: 28px;
+  height: 28px;
+  font-size: 1rem;
+}

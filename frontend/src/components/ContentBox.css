@@ -1,0 +1,183 @@
+/* ContentBox.css - Device-Aware Styles */
+
+/* Base Content Box Styles */
+.content-box {
+  background: rgba(10, 10, 15, 0.95);
+  backdrop-filter: blur(25px);
+  box-shadow: 
+    0 0 0 1px rgba(0, 255, 135, 0.3),
+    0 0 50px rgba(0, 255, 135, 0.15),
+    inset 0 0 0 1px rgba(255, 107, 53, 0.2);
+  border: 1px solid rgba(184, 184, 184, 0.15);
+  box-sizing: border-box;
+  z-index: 10;
+  
+  /* NEW: Flex layout for sticky components */
+  display: flex;
+  flex-direction: column;
+  
+  /* Ensure content doesn't overflow */
+  overflow: hidden;
+  
+  /* REMOVED: Center alignment - now handled by individual components */
+  /* align-items: center; */
+  /* justify-content: center; */
+  /* text-align: center; */
+}
+
+/* Content Wrapper for internal layout - UPDATED */
+.content-wrapper {
+  width: 100%;
+  height: auto; /* CHANGED: from 100% to auto for scrollable content */
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: flex-start; /* CHANGED: from center to flex-start */
+  padding: inherit;
+  box-sizing: border-box;
+  
+  /* NEW: Allow scrolling in content area */
+  overflow-y: auto;
+  flex: 1; /* Take available space between sticky navs */
+}
+
+/* ===== LAYOUT DECISIONS ===== */
+
+/* Desktop Layout (2 components per row) */
+.content-box.desktop-layout .content-wrapper {
+  display: flex;
+  flex-direction: column;
+  gap: 1.5rem;
+}
+
+/* When we add components later, they'll arrange in grid */
+.content-box.desktop-layout .component-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 1.5rem;
+  width: 100%;
+}
+
+/* Mobile Layout (single column) */
+.content-box.mobile-layout .content-wrapper {
+  display: flex;
+  flex-direction: column;
+  gap: 1rem;
+}
+
+.content-box.mobile-layout .component-grid {
+  display: flex;
+  flex-direction: column;
+  gap: 1rem;
+  width: 100%;
+}
+
+/* ===== TOUCH TARGET DECISIONS ===== */
+
+/* Large touch targets for mobile */
+.content-box.large-touch button,
+.content-box.large-touch .clickable {
+  min-height: 44px;
+  min-width: 44px;
+  padding: 12px 16px;
+}
+
+/* Normal touch targets for desktop */
+.content-box.normal-touch button,
+.content-box.normal-touch .clickable {
+  min-height: 36px;
+  min-width: 36px;
+  padding: 8px 12px;
+}
+
+/* ===== ANIMATION DECISIONS ===== */
+
+/* Full animations for desktop */
+.content-box.full-animation {
+  transition: all 0.3s ease;
+}
+
+.content-box.full-animation:hover {
+  box-shadow: 
+    0 0 0 2px rgba(0, 255, 135, 0.5),
+    0 0 60px rgba(0, 255, 135, 0.25),
+    inset 0 0 0 1px rgba(255, 107, 53, 0.3);
+}
+
+/* Reduced animations for mobile */
+.content-box.reduced-animation {
+  transition: opacity 0.2s ease;
+}
+
+/* ===== TEXT SCALING ===== */
+
+/* Base text styles with device-aware scaling */
+.content-box h1 {
+  color: #ffffff;
+  font-size: clamp(1.8rem, 4vw, 3rem);
+  margin-bottom: calc(1.5rem * var(--spacing-multiplier, 1));
+  font-weight: 700;
+  text-shadow: 0 0 15px rgba(0, 255, 135, 0.7);
+  line-height: 1.2;
+}
+
+.content-box p {
+  color: #b8b8b8;
+  font-size: clamp(1rem, 2vw, 1.2rem);
+  line-height: 1.6;
+  max-width: min(600px, 90%);
+  margin: 0;
+}
+
+/* Mobile-specific text adjustments */
+.content-box.mobile-layout h1 {
+  margin-bottom: calc(1rem * var(--spacing-multiplier, 1));
+  line-height: 1.1;
+}
+
+.content-box.mobile-layout p {
+  line-height: 1.5;
+  max-width: 95%;
+}
+
+/* ===== RESPONSIVE ADJUSTMENTS ===== */
+
+@media (max-width: 768px) {
+  .content-box h1 {
+    font-size: clamp(1.8rem, 3.5vw, 2.5rem);
+  }
+  
+  .content-box p {
+    font-size: clamp(1rem, 1.8vw, 1.1rem);
+  }
+}
+
+@media (max-width: 480px) {
+  .content-box h1 {
+    font-size: clamp(1.6rem, 3vw, 2rem);
+  }
+  
+  .content-box p {
+    font-size: clamp(0.9rem, 1.6vw, 1rem);
+  }
+}
+
+/* High contrast mode support */
+@media (prefers-contrast: high) {
+  .content-box {
+    background: rgba(0, 0, 0, 0.98);
+    border: 2px solid #ffffff;
+  }
+}
+
+/* Reduced motion support */
+@media (prefers-reduced-motion: reduce) {
+  .content-box {
+    transition: none;
+  }
+  
+  .content-box.full-animation,
+  .content-box.reduced-animation {
+    transition: none;
+  }
+}

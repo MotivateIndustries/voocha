@@ -1,0 +1,104 @@
+/* ContentLayout.css - Main Content Area */
+.content-layout {
+  width: 100%;
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  overflow-y: auto;
+  align-items: center;
+  justify-content: center;
+  padding: 10px 0;
+}
+
+/* Desktop Layout - 2x2 Grid */
+.content-layout.desktop-layout {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  grid-template-rows: 1fr 1fr;
+  gap: 15px;
+  max-width: 100%;
+  padding: 15px 0;
+}
+
+/* Mobile Layout - Single Column */
+.content-layout.mobile-layout {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  max-width: 100%;
+  padding: 10px 0;
+  align-items: center;
+}
+
+/* Ensure product boxes maintain 1:1 aspect ratio and proper sizing */
+.content-layout > * {
+  aspect-ratio: 1 / 1;
+  width: 100%;
+  max-width: 300px; /* Prevent boxes from getting too large */
+}
+
+/* Desktop: Ensure grid items are properly sized */
+.content-layout.desktop-layout > * {
+  max-width: none; /* Allow grid to control sizing */
+}
+
+/* Mobile adjustments */
+@media (max-width: 768px) {
+  .content-layout.desktop-layout,
+  .content-layout.mobile-layout {
+    gap: 10px;
+    padding: 8px 0;
+  }
+  
+  .content-layout.mobile-layout > * {
+    max-width: 280px; /* Slightly smaller on mobile */
+  }
+}
+
+@media (max-width: 480px) {
+  .content-layout.mobile-layout {
+    gap: 8px;
+    padding: 5px 0;
+  }
+  
+  .content-layout.mobile-layout > * {
+    max-width: 250px; /* Even smaller on very small screens */
+  }
+}
+
+/* Maintain existing section styles for backward compatibility */
+.content-layout section {
+  background: rgba(20, 20, 25, 0.6);
+  border: 1px solid rgba(184, 184, 184, 0.1);
+  border-radius: 8px;
+  padding: 20px;
+  transition: all 0.3s ease;
+}
+
+.content-layout.desktop-layout section {
+  min-height: 150px;
+}
+
+.content-layout.mobile-layout section {
+  min-height: 120px;
+}
+
+.content-layout section:hover {
+  border-color: rgba(0, 255, 135, 0.3);
+  box-shadow: 0 0 20px rgba(0, 255, 135, 0.1);
+}
+
+/* Section headers */
+.content-layout section h2 {
+  color: #00ff87;
+  font-size: 1.3rem;
+  margin: 0 0 10px 0;
+  font-weight: 600;
+}
+
+.content-layout section p {
+  color: #b8b8b8;
+  font-size: 0.9rem;
+  margin: 0;
+  line-height: 1.5;
+}

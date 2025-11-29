@@ -1,0 +1,369 @@
+import User from '../models/User.js';
+import { generateToken, memoryAuth } from '../middleware/auth.js';
+import analyticsService from '../services/analyticsService.js';
+
+// Helper to check if MongoDB is connected
+const isDBConnected = () => {
+  return User.db.readyState === 1;
+};
+
+// Helper to get client IP address
+const getClientIP = (req) => {
+  return req.ip || 
+         req.connection.remoteAddress || 
+         req.socket.remoteAddress ||
+         (req.connection.socket ? req.connection.socket.remoteAddress : null);
+};
+
+// Register new user
+export const register = async (req, res) => {
+  try {
+    const { email, password, firstName, lastName } = req.body;
+
+    // Validation
+    if (!email || !password) {
+      return res.status(400).json({
+        success: false,
+        message: 'Email and password are required'
+      });
+    }
+
+    if (password.length < 6) {
+      return res.status(400).json({
+        success: false,
+        message: 'Password must be at least 6 characters'
+      });
+    }
+
+    if (isDBConnected()) {
+      // Check if user already exists in database
+      const existingUser = await User.findOne({ email });
+      if (existingUser) {
+        // Track failed registration attempt
+        await analyticsService.trackAuthEvent(null, 'registration_failed', {
+          reason: 'duplicate_email',
+          email: email,
+          ip: getClientIP(req)
+        });
+        
+        return res.status(400).json({
+          success: false,
+          message: 'User already exists with this email'
+        });
+      }
+
+      // Create new user in database
+      const passwordHash = await User.hashPassword(password);
+      const user = new User({
+        email,
+        passwordHash,
+        profile: { firstName, lastName },
+        preferences: {
+          categories: ['Food', 'Coffee', 'Electronics'],
+          locations: ['Nairobi CBD'],
+          priceRange: { min: 0, max: 500 },
+          notifications: {
+            email: true,
+            push: true,
+            newDeals: true,
+            priceDrops: true
+          }
+        }
+      });
+
+      const savedUser = await user.save();
+
+      // Track successful registration
+      await analyticsService.trackAuthEvent(savedUser._id, 'registration_success', {
+        email: email,
+        registration_method: 'email',
+        ip: getClientIP(req)
+      });
+
+      // Generate token
+      const token = generateToken(savedUser._id);
+
+      // Return user data (without password)
+      const userResponse = {
+        id: savedUser._id,
+        email: savedUser.email,
+        profile: savedUser.profile,
+        preferences: savedUser.preferences,
+        lastLogin: savedUser.lastLogin,
+        createdAt: savedUser.createdAt
+      };
+
+      res.status(201).json({
+        success: true,
+        message: 'User registered successfully',
+        data: {
+          user: userResponse,
+          token
+        }
+      });
+    } else {
+      // Fallback to memory storage
+      const existingUser = memoryAuth.findUserByEmail(email);
+      if (existingUser) {
+        // Track failed registration attempt
+        await analyticsService.trackAuthEvent(null, 'registration_failed', {
+          reason: 'duplicate_email',
+          email: email,
+          ip: getClientIP(req)
+        });
+        
+        return res.status(400).json({
+          success: false,
+          message: 'User already exists with this email'
+        });
+      }
+
+      // Create user in memory
+      const userId = memoryUsers.length + 1;
+      const user = {
+        id: userId,
+        email,
+        password, // Note: In production, this should be hashed
+        profile: { firstName, lastName },
+        preferences: {
+          categories: ['Food', 'Coffee', 'Electronics'],
+          locations: ['Nairobi CBD'],
+          priceRange: { min: 0, max: 500 },
+          notifications: {
+            email: true,
+            push: true,
+            newDeals: true,
+            priceDrops: true
+          }
+        },
+        favoriteDeals: [],
+        lastLogin: new Date(),
+        createdAt: new Date()
+      };
+
+      memoryAuth.addUser(user);
+
+      // Track successful registration
+      await analyticsService.trackAuthEvent(userId, 'registration_success', {
+        email: email,
+        registration_method: 'email',
+        ip: getClientIP(req),
+        storage: 'memory'
+      });
+
+      // Generate token
+      const token = generateToken(userId);
+      memoryAuth.addToken(token, userId);
+
+      // Return user data (without password)
+      const userResponse = { ...user };
+      delete userResponse.password;
+
+      res.status(201).json({
+        success: true,
+        message: 'User registered successfully (memory storage)',
+        data: {
+          user: userResponse,
+          token
+        }
+      });
+    }
+  } catch (error) {
+    // Track registration error
+    await analyticsService.trackAuthEvent(null, 'registration_error', {
+      error: error.message,
+      email: req.body.email,
+      ip: getClientIP(req)
+    });
+    
+    res.status(500).json({
+      success: false,
+      message: 'Error registering user',
+      error: error.message
+    });
+  }
+};
+
+// Login user
+export const login = async (req, res) => {
+  try {
+    const { email, password } = req.body;
+
+    // Validation
+    if (!email || !password) {
+      return res.status(400).json({
+        success: false,
+        message: 'Email and password are required'
+      });
+    }
+
+    if (isDBConnected()) {
+      // Find user in database
+      const user = await User.findOne({ email });
+      if (!user) {
+        // Track failed login attempt
+        await analyticsService.trackAuthEvent(null, 'login_failed', {
+          reason: 'user_not_found',
+          email: email,
+          ip: getClientIP(req)
+        });
+        
+        return res.status(401).json({
+          success: false,
+          message: 'Invalid email or password'
+        });
+      }
+
+      // Check password
+      const isPasswordValid = await user.checkPassword(password);
+      if (!isPasswordValid) {
+        // Track failed login attempt
+        await analyticsService.trackAuthEvent(user._id, 'login_failed', {
+          reason: 'invalid_password',
+          email: email,
+          ip: getClientIP(req)
+        });
+        
+        return res.status(401).json({
+          success: false,
+          message: 'Invalid email or password'
+        });
+      }
+
+      // Update last login
+      user.lastLogin = new Date();
+      await user.save();
+
+      // Track successful login
+      await analyticsService.trackAuthEvent(user._id, 'login_success', {
+        email: email,
+        ip: getClientIP(req),
+        lastLogin: user.lastLogin
+      });
+
+      // Generate token
+      const token = generateToken(user._id);
+
+      // Return user data (without password)
+      const userResponse = {
+        id: user._id,
+        email: user.email,
+        profile: user.profile,
+        preferences: user.preferences,
+        lastLogin: user.lastLogin,
+        createdAt: user.createdAt
+      };
+
+      res.json({
+        success: true,
+        message: 'Login successful',
+        data: {
+          user: userResponse,
+          token
+        }
+      });
+    } else {
+      // Fallback to memory storage
+      const user = memoryAuth.findUserByEmail(email);
+      if (!user) {
+        // Track failed login attempt
+        await analyticsService.trackAuthEvent(null, 'login_failed', {
+          reason: 'user_not_found',
+          email: email,
+          ip: getClientIP(req)
+        });
+        
+        return res.status(401).json({
+          success: false,
+          message: 'Invalid email or password'
+        });
+      }
+
+      // Check password (in memory, we're storing plain text for demo)
+      if (user.password !== password) {
+        // Track failed login attempt
+        await analyticsService.trackAuthEvent(user.id, 'login_failed', {
+          reason: 'invalid_password',
+          email: email,
+          ip: getClientIP(req)
+        });
+        
+        return res.status(401).json({
+          success: false,
+          message: 'Invalid email or password'
+        });
+      }
+
+      // Update last login
+      user.lastLogin = new Date();
+
+      // Track successful login
+      await analyticsService.trackAuthEvent(user.id, 'login_success', {
+        email: email,
+        ip: getClientIP(req),
+        lastLogin: user.lastLogin,
+        storage: 'memory'
+      });
+
+      // Generate token
+      const token = generateToken(user.id);
+      memoryAuth.addToken(token, user.id);
+
+      // Return user data (without password)
+      const userResponse = { ...user };
+      delete userResponse.password;
+
+      res.json({
+        success: true,
+        message: 'Login successful (memory storage)',
+        data: {
+          user: userResponse,
+          token
+        }
+      });
+    }
+  } catch (error) {
+    // Track login error
+    await analyticsService.trackAuthEvent(null, 'login_error', {
+      error: error.message,
+      email: req.body.email,
+      ip: getClientIP(req)
+    });
+    
+    res.status(500).json({
+      success: false,
+      message: 'Error logging in',
+      error: error.message
+    });
+  }
+};
+
+// Initialize memory users array
+const memoryUsers = [
+  {
+    id: 1,
+    email: 'demo@example.com',
+    password: 'password123',
+    profile: {
+      firstName: 'Demo',
+      lastName: 'User'
+    },
+    preferences: {
+      categories: ['Food', 'Coffee'],
+      locations: ['Nairobi CBD', 'Westlands'],
+      priceRange: { min: 0, max: 200 },
+      notifications: {
+        email: true,
+        push: true,
+        newDeals: true,
+        priceDrops: true
+      }
+    },
+    favoriteDeals: [],
+    lastLogin: new Date(),
+    createdAt: new Date('2025-11-20')
+  }
+];
+
+// Add demo user to memory auth
+memoryUsers.forEach(user => memoryAuth.addUser(user));

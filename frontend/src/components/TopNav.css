@@ -1,0 +1,63 @@
+/* TopNav.css - Absolute Top Navigation */
+.top-nav {
+  position: absolute;  /* CHANGED from sticky to absolute */
+  top: 0;              /* Position at top of ContentBox */
+  left: 0;
+  width: 100%;
+  background: rgba(15, 15, 20, 0.95);
+  backdrop-filter: blur(20px);
+  border-bottom: 1px solid rgba(0, 255, 135, 0.2);
+  z-index: 100;
+  flex-shrink: 0;
+}
+
+.nav-content {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 12px 20px;
+  max-width: 100%;
+}
+
+.nav-brand {
+  color: #00ff87;
+  font-weight: 700;
+  font-size: 1.2rem;
+  text-shadow: 0 0 10px rgba(0, 255, 135, 0.5);
+}
+
+.nav-links {
+  display: flex;
+  gap: 20px;
+  align-items: center;
+}
+
+.nav-links a {
+  color: #b8b8b8;
+  text-decoration: none;
+  font-size: 0.9rem;
+  transition: color 0.3s ease;
+}
+
+.nav-links a:hover {
+  color: #00ff87;
+}
+
+.menu-button {
+  background: rgba(0, 255, 135, 0.1);
+  border: 1px solid rgba(0, 255, 135, 0.3);
+  color: #00ff87;
+  padding: 8px 12px;
+  border-radius: 6px;
+  font-size: 1.1rem;
+  cursor: pointer;
+}
+
+/* Mobile specific styles */
+.top-nav.mobile .nav-content {
+  padding: 10px 15px;
+}
+
+.top-nav.mobile .nav-brand {
+  font-size: 1.1rem;
+}

@@ -1,0 +1,69 @@
+name: Deploy to Digital Ocean Spaces
+
+on:
+  push:
+    branches: [ main ]
+  workflow_dispatch:  # Manual trigger
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    
+    steps:
+    - name: Checkout code
+      uses: actions/checkout@v4
+      
+    - name: Setup Node.js
+      uses: actions/setup-node@v4
+      with:
+        node-version: '18'
+        cache: 'npm'
+        cache-dependency-path: frontend/package-lock.json
+        
+    - name: Install and build frontend
+      run: |
+        cd frontend
+        npm ci
+        npm run build
+        
+    - name: Install AWS CLI
+      run: |
+        curl "https://awscli.amazonaws.com/awscli-exe-linux-x86_64.zip" -o "awscliv2.zip"
+        unzip awscliv2.zip
+        sudo ./aws/install
+        
+    - name: Deploy to Digital Ocean Spaces
+      run: |
+        TIMESTAMP=$(date +%Y%m%d-%H%M%S)
+        VERSION_DIR="versions/v-${TIMESTAMP}"
+        
+        # Upload to versioned folder
+        aws s3 sync frontend/dist/ s3://${{ secrets.DIGITALOCEAN_SPACE_NAME }}/${VERSION_DIR}/ \
+          --region ${{ secrets.DIGITALOCEAN_REGION }} \
+          --endpoint-url https://${{ secrets.DIGITALOCEAN_REGION }}.digitaloceanspaces.com \
+          --acl public-read
+        
+        # Create redirect for current folder (zero-downtime switch)
+        aws s3api put-object \
+          --bucket ${{ secrets.DIGITALOCEAN_SPACE_NAME }} \
+          --key current/ \
+          --website-redirect-location /${VERSION_DIR}/ \
+          --acl public-read \
+          --region ${{ secrets.DIGITALOCEAN_REGION }} \
+          --endpoint-url https://${{ secrets.DIGITALOCEAN_REGION }}.digitaloceanspaces.com
+        
+        echo "✅ Deployment complete! New version: ${VERSION_DIR}"
+        
+    - name: Cleanup old versions (keep last 5)
+      run: |
+        # List all versions and keep only the 5 most recent
+        aws s3 ls s3://${{ secrets.DIGITALOCEAN_SPACE_NAME }}/versions/ \
+          --region ${{ secrets.DIGITALOCEAN_REGION }} \
+          --endpoint-url https://${{ secrets.DIGITALOCEAN_REGION }}.digitaloceanspaces.com \
+          | grep "PRE" | sort -r | tail -n +6 | awk '{print $2}' | while read version; do
+          echo "Removing old version: $version"
+          aws s3 rm s3://${{ secrets.DIGITALOCEAN_SPACE_NAME }}/versions/$version \
+            --recursive \
+            --region ${{ secrets.DIGITALOCEAN_REGION }} \
+            --endpoint-url https://${{ secrets.DIGITALOCEAN_REGION }}.digitaloceanspaces.com
+        done
